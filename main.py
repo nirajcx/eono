@@ -1,9 +1,18 @@
 from dotenv import load_dotenv
 
+from tools import scrape_news_articles, get_market_benchmark, check_compliance_risks
+
 from langchain_groq import ChatGroq
+from langchain.agents import create_agent
+from langchain_core.prompts import PromptTemplate
 
 load_dotenv()
 
+tools = [scrape_news_articles, get_market_benchmark, check_compliance_risks]
+
+prompt = PromptTemplate.from_template(
+    "Answer the questions using the provided tools"
+)
 
 llm = ChatGroq(
     model="openai/gpt-oss-120b",
@@ -12,15 +21,11 @@ llm = ChatGroq(
     reasoning_format="parsed",
     timeout=None,
     max_retries=2,
-    # other params...
+    tools=tools
 )
 
-messages = [
-    (
-        "system",
-        "You are a helpful assistant that translates English to French. Translate the user sentence.",
-    ),
-    ("human", "I love programming."),
-]
-ai_msg = llm.invoke(messages)
-print(ai_msg.content)
+agent = create_agent(llm,tools,prompt)
+
+res = agent.invoke({"input": "fetch news and run the benchmarks"})
+
+print(res)
